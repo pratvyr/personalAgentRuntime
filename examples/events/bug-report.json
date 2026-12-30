@@ -1,0 +1,1 @@
+{"payload":{"priority":4,"repo":"me/my-project","text":"Bug: OLED shows 0 after ~10 minutes of running.","title":"Sensor reading drops to zero"},"source":"webhook:github","type":"issue_opened"}

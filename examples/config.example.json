@@ -1,0 +1,119 @@
+{
+    "allowed_connectors": [
+        "email",
+        "calendar",
+        "github",
+        "notion",
+        "file_note"
+    ],
+    "approval_ttl_hours": 48,
+    "audit_path": "agent-audit.jsonl",
+    "auto_approve_low_risk": false,
+    "file_watches": [
+        {
+            "event_type": "file_changed",
+            "id": "notes",
+            "path": "notes.md"
+        }
+    ],
+    "max_retries": 2,
+    "retry_base_seconds": 0.5,
+    "rules": [
+        {
+            "actions": [
+                {
+                    "action": "issue_draft",
+                    "connector": "github",
+                    "payload": {
+                        "body": "{{payload.text}}",
+                        "labels": [
+                            "triage"
+                        ],
+                        "repo": "{{payload.repo}}",
+                        "title": "[triage] {{payload.title}}"
+                    },
+                    "reason": "high-priority issue gets a triage draft"
+                },
+                {
+                    "action": "note",
+                    "connector": "file_note",
+                    "payload": {
+                        "body": "Priority {{payload.priority}} issue noted by agent.",
+                        "title": "Triaged: {{payload.title}}"
+                    },
+                    "reason": "keep a local note of every triage"
+                }
+            ],
+            "id": "bug-to-issue-draft",
+            "when": {
+                "source": "webhook:github",
+                "type": "issue_opened",
+                "where": [
+                    {
+                        "field": "payload.priority",
+                        "op": "gte",
+                        "value": 3
+                    }
+                ]
+            }
+        },
+        {
+            "id": "planner-for-everything-else",
+            "use_planner": true,
+            "when": {
+                "source": "webhook:inbox"
+            }
+        },
+        {
+            "actions": [
+                {
+                    "action": "page_draft",
+                    "connector": "notion",
+                    "payload": {
+                        "blocks": [
+                            "Plan the day: internships, classes, gym 6 PM."
+                        ],
+                        "title": "Morning brief"
+                    },
+                    "reason": "daily planning page"
+                }
+            ],
+            "id": "morning-brief-note",
+            "when": {
+                "source": "schedule",
+                "type": "morning_brief"
+            }
+        },
+        {
+            "actions": [
+                {
+                    "action": "note",
+                    "connector": "file_note",
+                    "payload": {
+                        "body": "Change: {{payload.change}}, size {{payload.size}} bytes.",
+                        "title": "File changed: {{payload.path}}"
+                    },
+                    "reason": "track edits to watched notes"
+                }
+            ],
+            "id": "notes-file-changed",
+            "when": {
+                "source": "file",
+                "type": "file_changed"
+            }
+        }
+    ],
+    "schedules": [
+        {
+            "daily_at": "08:00",
+            "event_type": "morning_brief",
+            "id": "morning"
+        },
+        {
+            "event_type": "hourly_check",
+            "every_minutes": 60,
+            "id": "hourly-check"
+        }
+    ],
+    "state_path": "agent-state.json"
+}
